@@ -1,9 +1,6 @@
 #include "app.hpp"
 
-#include "http/response.hpp"
-
 #include <ctime>
-#include <map>
 #include <string>
 
 namespace {
@@ -20,63 +17,40 @@ std::string utc_now() {
 
 }  // namespace
 
-http::Router build_router() {
-  http::Router router;
+http::Response handle_request(const http::Request& request) {
+  if (request.method != "GET") {
+    return http::json(405, R"({"error":"method_not_allowed"})");
+  }
 
-  router.get("/", [](const http::Request&) {
-    return http::html(200, R"(<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <title>cpp-webserver</title>
-    <style>
-      body { font: 16px/1.45 system-ui, sans-serif; margin: 40px; max-width: 760px; }
-      code { background: #eee; padding: 2px 5px; border-radius: 4px; }
-      li { margin: 8px 0; }
-    </style>
-  </head>
-  <body>
-    <h1>cpp-webserver</h1>
-    <p>A tiny dependency-free C++ HTTP server using POSIX sockets.</p>
-    <ul>
-      <li><a href="/health"><code>/health</code></a></li>
-      <li><a href="/time"><code>/time</code></a></li>
-      <li><a href="/echo?name=vega"><code>/echo?name=vega</code></a></li>
-      <li><a href="/routes"><code>/routes</code></a></li>
-    </ul>
-  </body>
-</html>
-)");
-  });
+  if (request.path == "/") {
+    return http::html(200, R"(<!doctype html><html><head><meta charset="utf-8"><title>cpp-webserver</title></head><body><h1>cpp-webserver</h1><ul><li><a href="/health">/health</a></li><li><a href="/time">/time</a></li><li><a href="/echo?name=vega">/echo?name=vega</a></li><li><a href="/routes">/routes</a></li></ul></body></html>)");
+  }
 
-  router.get("/health", [](const http::Request&) {
+  if (request.path == "/health") {
     return http::json(200, R"({"language":"C++","ok":true})");
-  });
+  }
 
-  router.get("/time", [](const http::Request&) {
-    return http::json(200, http::json_object({
-        {"utc", utc_now()},
-        {"epoch", std::to_string(std::time(nullptr))},
-    }));
-  });
+  if (request.path == "/time") {
+    const std::time_t now = std::time(nullptr);
+    std::string body = R"({"epoch":")";
+    body += std::to_string(now);
+    body += R"(","utc":")";
+    body += utc_now();
+    body += R"("})";
+    return http::json(200, body);
+  }
 
-  router.get("/echo", [](const http::Request& request) {
-    const auto found = request.query.find("name");
-    const std::string name = found == request.query.end() ? "somebody" : found->second;
-    return http::json(200, http::json_object({
-        {"message", "hello, " + name},
-    }));
-  });
+  if (request.path == "/echo") {
+    const std::string name = request.name.empty() ? "somebody" : request.name;
+    std::string body = R"({"message":"hello, )";
+    body += name;
+    body += R"("})";
+    return http::json(200, body);
+  }
 
-  router.get("/routes", [](const http::Request&) {
-    return http::json(200, std::string("{\"routes\":") + http::json_array({
-        "GET /",
-        "GET /echo",
-        "GET /health",
-        "GET /routes",
-        "GET /time",
-    }) + "}");
-  });
+  if (request.path == "/routes") {
+    return http::json(200, R"({"routes":["GET /","GET /echo","GET /health","GET /routes","GET /time"]})");
+  }
 
-  return router;
+  return http::json(404, R"({"error":"not_found"})");
 }

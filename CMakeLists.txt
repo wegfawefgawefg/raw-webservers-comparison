@@ -6,7 +6,6 @@ add_executable(cpp-webserver
   src/app.cpp
   src/http/request.cpp
   src/http/response.cpp
-  src/http/router.cpp
   src/main.cpp
   src/net/fd.cpp
   src/net/server.cpp

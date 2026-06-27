@@ -1,5 +1,6 @@
 #pragma once
 
-#include "http/router.hpp"
+#include "http/request.hpp"
+#include "http/response.hpp"
 
-http::Router build_router();
+http::Response handle_request(const http::Request& request);

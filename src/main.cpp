@@ -50,13 +50,11 @@ int main() {
 
   const std::string host = getenv_or("HOST", "127.0.0.1");
   const int port = parse_int_env("PORT", 8080);
-  const http::Router router = build_router();
-
   try {
     net::Fd server = net::make_server(host, port);
     std::cout << "cpp-webserver listening on http://" << host << ':' << port << '\n';
     std::cout << "press Ctrl-C to stop\n";
-    net::serve_forever(std::move(server), router, running);
+    net::serve_forever(std::move(server), running);
   } catch (const std::exception& error) {
     std::cerr << "error: " << error.what() << '\n';
     std::cerr << "hint: set PORT=9000 or use scripts/run.sh to auto-pick a free port\n";

@@ -1,5 +1,6 @@
 #include "net/server.hpp"
 
+#include "app.hpp"
 #include "http/request.hpp"
 #include "http/response.hpp"
 
@@ -33,24 +34,16 @@ std::string read_request(int fd) {
   return raw;
 }
 
-void send_all(int fd, std::string_view data) {
-  while (!data.empty()) {
-    const ssize_t sent = ::send(fd, data.data(), data.size(), MSG_NOSIGNAL);
-    if (sent <= 0) {
-      return;
-    }
-    data.remove_prefix(static_cast<std::size_t>(sent));
-  }
+void send_all(int fd, const std::string& data) {
+  ::send(fd, data.c_str(), data.size(), MSG_NOSIGNAL);
 }
 
-void serve_client(Fd client, const http::Router& router) {
+void serve_client(Fd client) {
   const std::string raw = read_request(client.get());
-  const auto request = http::parse_request(raw);
-  const http::Response response = request
-      ? router.dispatch(*request)
-      : http::json(400, http::json_object({{"error", "bad_request"}}));
-
-  send_all(client.get(), http::serialize_response(response));
+  const http::Request request = http::parse_request(raw);
+  const http::Response response = handle_request(request);
+  const std::string wire = http::serialize_response(response);
+  send_all(client.get(), wire);
 }
 
 }  // namespace
@@ -84,7 +77,7 @@ Fd make_server(std::string_view host, int port) {
   return server;
 }
 
-void serve_forever(Fd server, const http::Router& router, std::atomic_bool& running) {
+void serve_forever(Fd server, std::atomic_bool& running) {
   while (running) {
     pollfd server_poll{
         .fd = server.get(),
@@ -113,7 +106,7 @@ void serve_forever(Fd server, const http::Router& router, std::atomic_bool& runn
       std::cerr << "accept failed: " << std::strerror(errno) << '\n';
       continue;
     }
-    serve_client(std::move(client), router);
+    serve_client(std::move(client));
   }
 }
 
