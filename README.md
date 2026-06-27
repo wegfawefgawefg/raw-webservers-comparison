@@ -29,10 +29,18 @@ eval "$(luarocks --lua-version=5.4 path)"
 lua main.lua
 ```
 
+Or use the scripts, which load LuaRocks paths and pick a free port starting at `8080`:
+
+```bash
+./scripts/run.sh
+./scripts/dev.sh
+```
+
 Useful knobs:
 
 ```bash
 HOST=0.0.0.0 PORT=9000 lua main.lua
+PORT=9000 ./scripts/dev.sh
 ```
 
 Open:

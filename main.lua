@@ -37,7 +37,13 @@ local function main()
     db = db,
   }
 
-  local server = assert(socket.bind(host, port))
+  local server, bind_err = socket.bind(host, port)
+  if not server then
+    io.stderr:write(string.format("error: could not listen on %s:%d: %s\n", host, port, bind_err))
+    io.stderr:write("hint: set PORT=9000 or run scripts/dev.sh to auto-pick a free port\n")
+    os.exit(1)
+  end
+
   server:settimeout(0.2)
 
   print(string.format("lua-webserver listening on http://%s:%d", host, port))
